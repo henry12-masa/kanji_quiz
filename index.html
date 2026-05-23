@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>漢字マスター300問クイズ</title>
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:"Segoe UI",system-ui,sans-serif;
+  color:#fff;
+  background:
+    radial-gradient(circle at top left,#f97316 0,#111827 32%),
+    radial-gradient(circle at bottom right,#7c3aed 0,#020617 35%);
+  min-height:100vh;
+}
+header{
+  padding:36px 16px;
+  text-align:center;
+}
+header h1{
+  margin:0;
+  font-size:clamp(30px,6vw,56px);
+  letter-spacing:.08em;
+}
+header p{opacity:.85}
+.wrap{
+  width:min(920px,94%);
+  margin:0 auto 40px;
+}
+.glass{
+  background:rgba(255,255,255,.12);
+  border:1px solid rgba(255,255,255,.22);
+  backdrop-filter:blur(16px);
+  border-radius:28px;
+  padding:26px;
+  box-shadow:0 24px 80px rgba(0,0,0,.35);
+}
+.topbar{
+  display:flex;
+  justify-content:space-between;
+  gap:12px;
+  flex-wrap:wrap;
+  margin-bottom:18px;
+}
+.pill{
+  padding:10px 16px;
+  border-radius:999px;
+  background:rgba(255,255,255,.18);
+  font-weight:700;
+}
+.question{
+  font-size:clamp(24px,5vw,42px);
+  line-height:1.5;
+  font-weight:900;
+  margin:24px 0;
+}
+.options{
+  display:grid;
+  grid-template-columns:repeat(2,1fr);
+  gap:14px;
+}
+button{
+  border:0;
+  cursor:pointer;
+  border-radius:18px;
+  font-size:18px;
+  font-weight:800;
+  padding:18px;
+  transition:.2s;
+}
+.option{
+  background:linear-gradient(135deg,#fff,#e5e7eb);
+  color:#111827;
+}
+.option:hover{
+  transform:translateY(-3px);
+  box-shadow:0 10px 24px rgba(0,0,0,.25);
+}
+.correct{background:linear-gradient(135deg,#22c55e,#16a34a)!important;color:#fff}
+.wrong{background:linear-gradient(135deg,#ef4444,#b91c1c)!important;color:#fff}
+.explain{
+  display:none;
+  margin-top:18px;
+  padding:16px;
+  border-radius:18px;
+  background:rgba(255,255,255,.18);
+}
+.menu{
+  text-align:center;
+}
+select{
+  width:100%;
+  margin:16px 0;
+  padding:15px;
+  border-radius:16px;
+  border:0;
+  font-size:17px;
+  font-weight:700;
+}
+.start{
+  width:100%;
+  color:#fff;
+  background:linear-gradient(135deg,#f97316,#dc2626,#7c3aed);
+}
+.result{
+  display:none;
+  text-align:center;
+}
+.result h2{font-size:42px}
+@media(max-width:600px){
+  .options{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>漢字マスター300問</h1>
+  <p>読み方・意味・部首・四字熟語をまとめて学べる漢字クイズ</p>
+</header>
+
+<div class="wrap">
+  <div class="glass menu" id="menu">
+    <h2>クイズ設定</h2>
+    <p>出題数を選んでスタート</p>
+    <select id="count">
+      <option value="10">10問</option>
+      <option value="30">30問</option>
+      <option value="50">50問</option>
+      <option value="100">100問</option>
+      <option value="300">300問</option>
+    </select>
+    <button class="start" onclick="startQuiz()">スタート</button>
+  </div>
+
+  <div class="glass" id="quiz" style="display:none">
+    <div class="topbar">
+      <div class="pill" id="progress">1 / 300</div>
+      <div class="pill" id="genre">読み方編</div>
+      <div class="pill" id="score">正解 0</div>
+    </div>
+    <div class="question" id="q"></div>
+    <div class="options" id="options"></div>
+    <div class="explain" id="explain"></div>
+  </div>
+
+  <div class="glass result" id="result">
+    <h2>結果発表</h2>
+    <p id="resultText"></p>
+    <button class="start" onclick="location.reload()">もう一度挑戦</button>
+  </div>
+</div>
+
+<script>
+const kanji = [
+["厳か","おごそか","重々しく立派な様子","つかんむり"],
+["潔い","いさぎよい","未練がなく立派な様子","さんずい"],
+["暫く","しばらく","少しの間","ひへん"],
+["拙い","つたない","上手ではない","てへん"],
+["育む","はぐくむ","大切に育てる","にくづき"],
+["憩う","いこう","休む","こころ"],
+["顧みる","かえりみる","過去を振り返る","おおがい"],
+["促す","うながす","早くするよう働きかける","にんべん"],
+["試みる","こころみる","ためしに行う","ごんべん"],
+["和む","なごむ","気持ちがやわらぐ","くちへん"],
+["侮る","あなどる","軽く見る","にんべん"],
+["儚い","はかない","消えやすく頼りない","にんべん"],
+["妨げる","さまたげる","邪魔をする","おんなへん"],
+["携える","たずさえる","持つ・連れて行く","てへん"],
+["省みる","かえりみる","自分を振り返る","め"],
+["培う","つちかう","育てる・養う","つちへん"],
+["滞る","とどこおる","物事が進まない","さんずい"],
+["懐かしい","なつかしい","昔を思い出して心ひかれる","りっしんべん"],
+["赴く","おもむく","ある場所へ向かう","そうにょう"],
+["戒める","いましめる","注意する","ほこづくり"],
+["慎む","つつしむ","控えめにする","りっしんべん"],
+["紡ぐ","つむぐ","糸や言葉を作り出す","いとへん"],
+["潤う","うるおう","水分や利益を得る","さんずい"],
+["欺く","あざむく","だます","あくび"],
+["賄う","まかなう","費用や食事を用意する","かいへん"],
+["憧れる","あこがれる","強く心ひかれる","りっしんべん"],
+["営む","いとなむ","仕事や生活を続ける","つかんむり"],
+["拒む","こばむ","断る","てへん"],
+["労う","ねぎらう","苦労をいたわる","ちから"],
+["貫く","つらぬく","最後まで通す","かいへん"],
+["漂う","ただよう","空中や水上に浮かぶ","さんずい"],
+["偏る","かたよる","一方に寄る","にんべん"],
+["怠る","おこたる","やるべきことをしない","こころ"],
+["慕う","したう","恋しく思う","したごころ"],
+["賜る","たまわる","いただく","かいへん"],
+["募る","つのる","集める・強まる","ちから"],
+["遮る","さえぎる","途中で止める","しんにょう"],
+["悟る","さとる","理解する","りっしんべん"],
+["潰える","ついえる","だめになる","さんずい"],
+["繕う","つくろう","直す・ごまかす","いとへん"],
+["弔う","とむらう","死者を悼む","ゆみ"],
+["諭す","さとす","わかるように言い聞かせる","ごんべん"],
+["宥める","なだめる","怒りを落ち着かせる","うかんむり"],
+["悼む","いたむ","人の死を悲しむ","りっしんべん"],
+["阻む","はばむ","進むのを妨げる","こざとへん"],
+["織る","おる","糸で布を作る","いとへん"],
+["担う","になう","責任を引き受ける","てへん"],
+["焦る","あせる","急いで落ち着かない","れっか"],
+["免れる","まぬがれる","避けることができる","ひとあし"],
+["脅かす","おびやかす","危険な状態にする","にくづき"],
+["補う","おぎなう","足りない所を埋める","ころもへん"],
+["励ます","はげます","元気づける","ちから"],
+["抗う","あらがう","逆らう","てへん"],
+["挑む","いどむ","立ち向かう","てへん"],
+["誉める","ほめる","良いと評価する","ことば"],
+["尋ねる","たずねる","質問する・訪問する","すん"],
+["契る","ちぎる","約束する","だい"],
+["築く","きずく","作り上げる","たけかんむり"],
+["崇める","あがめる","尊敬する","やま"],
+["潤む","うるむ","涙でぼんやりする","さんずい"],
+["悔いる","くいる","後悔する","りっしんべん"],
+["隔てる","へだてる","間に置く","こざとへん"],
+["伴う","ともなう","一緒についてくる","にんべん"],
+["巡る","めぐる","回る","しんにょう"],
+["費やす","ついやす","時間や金を使う","かいへん"],
+["損なう","そこなう","傷つける","てへん"],
+["飢える","うえる","食べ物が足りず苦しむ","しょくへん"],
+["憤る","いきどおる","強く怒る","りっしんべん"],
+["誓う","ちかう","固く約束する","ごんべん"],
+["怯える","おびえる","怖がる","りっしんべん"],
+["癒やす","いやす","苦痛を和らげる","やまいだれ"],
+["赦す","ゆるす","罪や過ちを許す","あかへん"],
+["潤す","うるおす","水分を与える","さんずい"],
+["宛てる","あてる","向ける・割り当てる","うかんむり"],
+["遮断","しゃだん","流れや通路を断つこと","しんにょう"]
+];
+
+const idioms = [
+["一石二鳥","一つの行動で二つの利益を得る"],
+["試行錯誤","何度も試して改善する"],
+["油断大敵","気を抜くと失敗する"],
+["臨機応変","状況に合わせて対応する"],
+["自業自得","自分の行いの結果を自分で受ける"],
+["温故知新","昔を学び新しい知識を得る"],
+["一期一会","一度きりの出会いを大切にする"],
+["切磋琢磨","互いに励まし合い成長する"],
+["七転八起","何度失敗しても立ち上がる"],
+["以心伝心","言葉なしに気持ちが通じる"],
+["十人十色","人それぞれ考えや好みが違う"],
+["一日千秋","待ち遠しく感じること"],
+["起死回生","悪い状況から一気に立て直す"],
+["正々堂々","正しく立派な態度"],
+["半信半疑","信じる気持ちと疑う気持ちが半々"],
+["無我夢中","我を忘れて集中する"],
+["優柔不断","なかなか決断できない"],
+["誠心誠意","真心を込めること"],
+["大器晩成","大人物は遅れて才能を発揮する"],
+["千載一遇","めったにない好機"],
+["不言実行","何も言わず実行する"],
+["因果応報","行いに応じた報いを受ける"],
+["一喜一憂","状況により喜んだり心配したりする"],
+["空前絶後","非常に珍しいこと"],
+["暗中模索","手がかりがない中で探る"],
+["独立独歩","他人に頼らず進む"],
+["日進月歩","絶えず進歩する"],
+["波瀾万丈","変化や苦労が多い人生"],
+["一触即発","少しのきっかけで危険な状態になる"],
+["百発百中","狙いが必ず当たる"],
+["三日坊主","長続きしないこと"],
+["満身創痍","全身傷だらけの状態"],
+["完全無欠","欠点がまったくない"],
+["公明正大","公平で隠し事がない"],
+["四苦八苦","非常に苦労する"],
+["前代未聞","これまで聞いたことがない"],
+["大同小異","細部は違うが大体同じ"],
+["単刀直入","遠回しにせず本題に入る"],
+["適材適所","能力に合う場所で使う"],
+["電光石火","非常に素早いこと"],
+["東奔西走","あちこち忙しく動き回る"],
+["二束三文","非常に安い値段"],
+["粉骨砕身","全力で努力する"],
+["無病息災","病気をせず元気なこと"],
+["有言実行","言ったことを必ず実行する"],
+["竜頭蛇尾","初めは勢いがあるが終わりが弱い"],
+["老若男女","年齢性別を問わない全ての人"],
+["我田引水","自分に都合よく考える"],
+["危機一髪","非常に危ない寸前"],
+["疑心暗鬼","疑いから不安になる"],
+["喜怒哀楽","人間のさまざまな感情"],
+["急転直下","状況が急に変わる"],
+["九死一生","ほとんど助からない危機を逃れる"],
+["厚顔無恥","恥知らずでずうずうしい"],
+["支離滅裂","まとまりがない"],
+["自画自賛","自分で自分をほめる"],
+["弱肉強食","強い者が弱い者を支配する"],
+["取捨選択","必要なものを選び不要なものを捨てる"],
+["順風満帆","物事が順調に進む"],
+["初志貫徹","最初の志を最後まで貫く"],
+["心機一転","気持ちを新たにする"],
+["青天白日","疑いが晴れて潔白なこと"],
+["絶体絶命","逃げ場のない危機"],
+["千差万別","さまざまに違うこと"],
+["創意工夫","新しい考えで工夫する"],
+["大胆不敵","恐れず堂々としている"],
+["朝令暮改","方針がすぐ変わる"],
+["天真爛漫","飾らず明るい様子"],
+["同工異曲","見かけは違うが内容は同じ"],
+["八方美人","誰にでもよく見せようとする"],
+["品行方正","行いが正しく立派"],
+["風光明媚","自然の景色が美しい"],
+["平身低頭","ひたすら謝る様子"],
+["本末転倒","大事なことと些細なことが逆になる"],
+["明鏡止水","邪念がなく澄んだ心"]
+];
+
+let allQuestions = [];
+let quiz = [];
+let current = 0;
+let score = 0;
+let answered = false;
+
+function shuffle(arr){
+  return arr.sort(()=>Math.random()-0.5);
+}
+
+function buildQuestions(){
+  let qs = [];
+
+  kanji.forEach(k=>{
+    qs.push({
+      genre:"読み方編",
+      q:`「${k[0]}」の読み方は？`,
+      answer:k[1],
+      options:makeOptions(k[1],kanji.map(x=>x[1])),
+      explain:`「${k[0]}」は「${k[1]}」と読みます。意味は「${k[2]}」です。`
+    });
+
+    qs.push({
+      genre:"意味編",
+      q:`「${k[0]}」の意味として正しいものは？`,
+      answer:k[2],
+      options:makeOptions(k[2],kanji.map(x=>x[2])),
+      explain:`「${k[0]}」は「${k[2]}」という意味です。`
+    });
+
+    qs.push({
+      genre:"部首編",
+      q:`「${k[0].replace(/[ぁ-んァ-ン]/g,"")}」に関係する部首は？`,
+      answer:k[3],
+      options:makeOptions(k[3],kanji.map(x=>x[3])),
+      explain:`この漢字の部首は「${k[3]}」です。`
+    });
+  });
+
+  idioms.forEach(i=>{
+    qs.push({
+      genre:"四字熟語編",
+      q:`「${i[0]}」の意味は？`,
+      answer:i[1],
+      options:makeOptions(i[1],idioms.map(x=>x[1])),
+      explain:`「${i[0]}」は「${i[1]}」という意味です。`
+    });
+  });
+
+  return shuffle(qs).slice(0,300);
+}
+
+function makeOptions(answer,pool){
+  const wrongs = shuffle(pool.filter(x=>x!==answer)).slice(0,3);
+  return shuffle([answer,...wrongs]);
+}
+
+function startQuiz(){
+  allQuestions = buildQuestions();
+  const count = Number(document.getElementById("count").value);
+  quiz = shuffle([...allQuestions]).slice(0,count);
+
+  current = 0;
+  score = 0;
+
+  document.getElementById("menu").style.display="none";
+  document.getElementById("quiz").style.display="block";
+
+  showQuestion();
+}
+
+function showQuestion(){
+  answered = false;
+  const item = quiz[current];
+
+  document.getElementById("progress").textContent = `${current+1} / ${quiz.length}`;
+  document.getElementById("genre").textContent = item.genre;
+  document.getElementById("score").textContent = `正解 ${score}`;
+  document.getElementById("q").textContent = item.q;
+  document.getElementById("explain").style.display = "none";
+  document.getElementById("explain").textContent = item.explain;
+
+  const box = document.getElementById("options");
+  box.innerHTML = "";
+
+  item.options.forEach(opt=>{
+    const btn = document.createElement("button");
+    btn.className = "option";
+    btn.textContent = opt;
+    btn.onclick = ()=>answer(btn,opt);
+    box.appendChild(btn);
+  });
+}
+
+function answer(btn,opt){
+  if(answered)return;
+  answered = true;
+
+  const item = quiz[current];
+  document.querySelectorAll(".option").forEach(b=>{
+    if(b.textContent === item.answer)b.classList.add("correct");
+  });
+
+  if(opt === item.answer){
+    score++;
+    btn.classList.add("correct");
+  }else{
+    btn.classList.add("wrong");
+  }
+
+  document.getElementById("score").textContent = `正解 ${score}`;
+  document.getElementById("explain").style.display = "block";
+
+  setTimeout(()=>{
+    current++;
+    if(current < quiz.length){
+      showQuestion();
+    }else{
+      showResult();
+    }
+  },1200);
+}
+
+function showResult(){
+  document.getElementById("quiz").style.display="none";
+  document.getElementById("result").style.display="block";
+
+  const rate = Math.round(score / quiz.length * 100);
+  let msg = "もう一度挑戦して漢字力を伸ばそう！";
+  if(rate >= 90) msg = "すごい！漢字マスター級です。";
+  else if(rate >= 70) msg = "かなり優秀です。あと少しで上級者！";
+  else if(rate >= 50) msg = "まずまずです。復習で一気に伸びます。";
+
+  document.getElementById("resultText").textContent =
+    `${quiz.length}問中 ${score}問正解。正答率 ${rate}% 。${msg}`;
+}
+</script>
+
+</body>
+</html>
